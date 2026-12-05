@@ -3,6 +3,7 @@ package dev.carhome.launcher.update
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.FileProvider
@@ -127,7 +128,9 @@ object Updater {
      * you to allow Car Home to install apps; after allowing, tap Install again.
      */
     fun install(context: Context, file: File) {
-        if (!context.packageManager.canRequestPackageInstalls()) {
+        // Android 8 and newer ask per app. On Android 7 the installer itself asks
+        // for "Unknown sources" if it's off, so go straight to it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
             Toast.makeText(context, "Allow Car Home to install updates, then tap Install again", Toast.LENGTH_LONG).show()
             try {
                 context.startActivity(

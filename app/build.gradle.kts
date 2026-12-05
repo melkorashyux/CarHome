@@ -10,10 +10,10 @@ android {
 
     defaultConfig {
         applicationId = "dev.carhome.launcher"
-        minSdk = 29          // Android 10, the head unit's version
+        minSdk = 24          // Android 7.0 and newer
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.4.5"
+        versionCode = 14
+        versionName = "0.4.6"
 
         // Only the processor types car head units use. Keeps the map engine's
         // native code (one copy per type) from bloating the APK.
@@ -32,6 +32,8 @@ android {
     }
 
     compileOptions {
+        // Lets the clock and time zone code (java.time) run on Android 7, which lacks it.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -44,6 +46,8 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.2")
+
     val composeBom = platform("androidx.compose:compose-bom:2024.09.00")
     implementation(composeBom)
 

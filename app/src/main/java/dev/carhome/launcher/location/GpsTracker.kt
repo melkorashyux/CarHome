@@ -111,7 +111,7 @@ object GpsTracker {
             publishPosition(location)
         }
 
-        @Deprecated("Required on Android 10")
+        @Deprecated("Required on Android 10 and older")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         override fun onProviderEnabled(provider: String) = Unit
         override fun onProviderDisabled(provider: String) {
