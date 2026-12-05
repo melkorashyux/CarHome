@@ -1,6 +1,6 @@
 # Car Home
 
-A custom home screen (launcher) for Android head units running Android 7.0 or newer, built from your Figma design.
+A custom home screen (launcher) for Android head units running Android 6.0 or newer, built from your Figma design.
 
 **In this build:** glass home screen, clock and date, Now Playing (with album art and the
 "Sound of Silence" easter egg), automatic tab switching, Google Maps next-turn banner,

@@ -4,16 +4,18 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.OnNmeaMessageListener
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.core.location.GnssStatusCompat
+import androidx.core.location.LocationManagerCompat
 import dev.carhome.launcher.time.TimeSync
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,11 +88,16 @@ object GpsTracker {
                 if (saved == null || known.time > saved.time) _state.value = _state.value.copy(last = known)
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, Looper.getMainLooper())
-            lm.registerGnssStatusCallback(gnssCallback, main)
-            try {
-                lm.addNmeaListener(nmeaListener, main)
-            } catch (e: Exception) {
-                // No NMEA on this unit; fix timestamps are still used.
+            // The compat version also works on Android 6, which reports satellites the older way.
+            LocationManagerCompat.registerGnssStatusCallback(lm, gnssCallback, main)
+            // The chip's own messages can only be read on Android 7 and newer.
+            // On Android 6, positions and time come from Android's fixes only.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                try {
+                    lm.addNmeaListener(nmeaListener, main)
+                } catch (e: Exception) {
+                    // No NMEA on this unit; fix timestamps are still used.
+                }
             }
             running = true
             main.postDelayed(staleCheck, 2_000L)
@@ -119,8 +126,8 @@ object GpsTracker {
         }
     }
 
-    private val gnssCallback = object : GnssStatus.Callback() {
-        override fun onSatelliteStatusChanged(status: GnssStatus) {
+    private val gnssCallback = object : GnssStatusCompat.Callback() {
+        override fun onSatelliteStatusChanged(status: GnssStatusCompat) {
             var used = 0
             val signals = ArrayList<Float>(status.satelliteCount)
             for (i in 0 until status.satelliteCount) {
@@ -144,9 +151,12 @@ object GpsTracker {
      * The GPS chip's own text messages (NMEA). The RMC message carries the satellite UTC date
      * and time, independent of the unit's clock: "$GNRMC,hhmmss.ss,A,...,ddmmyy,...".
      * "A" means the receiver has a valid fix, so its time is trustworthy.
+     * Created only on Android 7+, where OnNmeaMessageListener exists.
      */
-    private val nmeaListener = OnNmeaMessageListener { message, _ ->
-        val rmc = parseRmc(message) ?: return@OnNmeaMessageListener
+    private val nmeaListener by lazy { OnNmeaMessageListener { message, _ -> onNmea(message) } }
+
+    private fun onNmea(message: String) {
+        val rmc = parseRmc(message) ?: return
         val now = SystemClock.elapsedRealtime()
         val s = _state.value
         _state.value = s.copy(satelliteTimeMs = rmc.utcMs, chipFixes = s.chipFixes + 1, lastChipFixAt = now)

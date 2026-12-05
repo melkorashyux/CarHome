@@ -88,7 +88,10 @@ object Updater {
     suspend fun download(context: Context, url: String, onProgress: (Float) -> Unit): File? =
         withContext(Dispatchers.IO) {
             try {
-                val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+                // Android 6's installer can't read the app's private cache, so below Android 7
+                // the APK goes to the app's folder on the unit's storage, which it can read.
+                val base = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) context.getExternalFilesDir(null) else null
+                val dir = File(base ?: context.cacheDir, "updates").apply { mkdirs() }
                 val out = File(dir, "update.apk")
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     useRealTime()
@@ -96,7 +99,7 @@ object Updater {
                     connectTimeout = 15_000
                     readTimeout = 15_000
                 }
-                val total = conn.contentLengthLong
+                val total = conn.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
                 var lastPercent = -1
                 conn.inputStream.use { input ->
                     FileOutputStream(out).use { output ->
@@ -143,7 +146,11 @@ object Updater {
             return
         }
         try {
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            } else {
+                Uri.fromFile(file) // Android 6's installer only opens plain file paths
+            }
             context.startActivity(
                 Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "application/vnd.android.package-archive")

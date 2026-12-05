@@ -3,7 +3,7 @@ package dev.carhome.launcher.wallpaper
 import android.graphics.Bitmap
 
 /**
- * Android 7–10 have no built-in live blur, so the wallpaper is blurred once in code.
+ * Android 6–10 have no built-in live blur, so the wallpaper is blurred once in code.
  * Three box-blur passes look almost identical to a gaussian blur.
  */
 object Blur {

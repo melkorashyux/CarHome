@@ -10,10 +10,10 @@ android {
 
     defaultConfig {
         applicationId = "dev.carhome.launcher"
-        minSdk = 24          // Android 7.0 and newer
+        minSdk = 23          // Android 6.0 and newer
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.4.6"
+        versionCode = 15
+        versionName = "0.4.7"
 
         // Only the processor types car head units use. Keeps the map engine's
         // native code (one copy per type) from bloating the APK.
@@ -32,7 +32,7 @@ android {
     }
 
     compileOptions {
-        // Lets the clock and time zone code (java.time) run on Android 7, which lacks it.
+        // Lets the clock and time zone code (java.time) run on Android 6 and 7, which lack it.
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
